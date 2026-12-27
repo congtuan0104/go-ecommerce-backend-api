@@ -1,0 +1,27 @@
+server:
+  port: 8082
+  mode: dev
+database:
+  host: localhost
+  port: 5432
+  username: postgres
+  password: ""
+  dbName: ecommerce
+  maxIdleConns: 5
+  maxOpenConns: 20
+  connMaxLifetime: 0
+logger:
+  log_level: debug
+  file_log_name: storages/logs/dev.log
+  max_size: 10
+  max_backups: 3
+  max_age: 7
+  compress: false
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  database: 0
+  poolSize: 10
+  maxActiveConns: 20
+  minIdleConns: 1
