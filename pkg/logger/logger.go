@@ -1,7 +1,10 @@
 package logger
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"syscall"
 
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/setting"
 	"github.com/natefinch/lumberjack"
@@ -11,59 +14,80 @@ import (
 
 type LoggerZap struct {
 	*zap.Logger
+	file *lumberjack.Logger
 }
 
-func NewLogger(config setting.LoggerSetting) *LoggerZap {
-	encoder := getEncoderLog()
-	var logLevel zapcore.Level
-	switch config.LogLevel {
-	case "debug":
-		logLevel = zapcore.DebugLevel
-	case "info":
-		logLevel = zapcore.InfoLevel
-	case "warn":
-		logLevel = zapcore.WarnLevel
-	case "error":
-		logLevel = zapcore.ErrorLevel
-	case "dpanic":
-		logLevel = zapcore.DPanicLevel
-	case "panic":
-		logLevel = zapcore.PanicLevel
-	case "fatal":
-		logLevel = zapcore.FatalLevel
-	default:
-		logLevel = zapcore.InfoLevel
+func NewLogger(config setting.LoggerSetting) (*LoggerZap, error) {
+	encoder := getEncoderLog(config.Format)
+	logLevel, err := zapcore.ParseLevel(config.LogLevel)
+	if err != nil {
+		return nil, fmt.Errorf("Lỗi đọc cấu hình level log: %w", err)
 	}
 
-	hook := lumberjack.Logger{
-		Filename:   config.FileLogName,
-		MaxSize:    config.MaxSize, // MB
-		MaxBackups: config.MaxBackups,
-		MaxAge:     config.MaxAge, // days
-		Compress:   config.Compress,
+	writers := []zapcore.WriteSyncer{
+		zapcore.Lock(os.Stdout),
+	}
+
+	var hook *lumberjack.Logger
+	// cấu hình ghi log ra file
+	if config.EnableFile {
+		hook = &lumberjack.Logger{
+			Filename:   config.FileLogName,
+			MaxSize:    config.MaxSize,
+			MaxBackups: config.MaxBackups,
+			MaxAge:     config.MaxAge,
+			Compress:   config.Compress,
+		}
+
+		writers = append(writers, zapcore.AddSync(hook))
 	}
 
 	core := zapcore.NewCore(
 		encoder,
-		zapcore.NewMultiWriteSyncer(zapcore.AddSync(os.Stdout), zapcore.AddSync(&hook)),
+		zapcore.NewMultiWriteSyncer(writers...),
 		logLevel,
 	)
 
 	return &LoggerZap{
-		zap.New(core, zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel)),
-	}
+		Logger: zap.New(
+			core,
+			zap.AddCaller(),
+			zap.AddStacktrace(zap.ErrorLevel),
+		),
+		file: hook,
+	}, nil
 }
 
-func getEncoderLog() zapcore.Encoder {
+func getEncoderLog(format string) zapcore.Encoder {
 	encodeConfig := zap.NewProductionEncoderConfig()
 
-	encodeConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-	// ts -> Time
-	encodeConfig.TimeKey = "time"
-	// in hoa level log
-	encodeConfig.EncodeLevel = zapcore.CapitalLevelEncoder
+	encodeConfig.TimeKey = "time"                          // ts -> Time
+	encodeConfig.EncodeTime = zapcore.ISO8601TimeEncoder   // in ISO8601 format
+	encodeConfig.EncodeLevel = zapcore.CapitalLevelEncoder // in hoa level log
+	encodeConfig.EncodeCaller = zapcore.ShortCallerEncoder // in short path file
 
-	encodeConfig.EncodeCaller = zapcore.ShortCallerEncoder
+	if format == "console" {
+		return zapcore.NewConsoleEncoder(encodeConfig)
+	}
 
 	return zapcore.NewJSONEncoder(encodeConfig)
+}
+
+func (l *LoggerZap) Close() error {
+	var errs []error
+
+	if err := l.Sync(); err != nil {
+		if !errors.Is(err, syscall.EINVAL) &&
+			!errors.Is(err, syscall.ENOTTY) {
+			errs = append(errs, err)
+		}
+	}
+
+	if l.file != nil {
+		if err := l.file.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errors.Join(errs...)
 }

@@ -14,7 +14,7 @@ import (
 )
 
 func Open(ctx context.Context, c setting.DatabaseSetting) (*gorm.DB, error) {
-	u := url.URL{Scheme: "postgres", User: url.UserPassword(c.Username, c.Password), Host: net.JoinHostPort(c.Host, strconv.Itoa(c.Port)), Path: "/" + c.DbName, RawQuery: "sslmode=disable&TimeZone=Asia%2FShanghai&connect_timeout=5"}
+	u := url.URL{Scheme: "postgres", User: url.UserPassword(c.Username, c.Password), Host: net.JoinHostPort(c.Host, strconv.Itoa(c.Port)), Path: "/" + c.Database, RawQuery: "sslmode=" + url.QueryEscape(c.SslMode) + "&TimeZone=" + url.QueryEscape(c.Timezone) + "&connect_timeout=5"}
 	db, err := gorm.Open(postgres.Open(u.String()), &gorm.Config{DisableAutomaticPing: true})
 	if err != nil {
 		return nil, err

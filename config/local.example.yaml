@@ -1,15 +1,18 @@
 server:
-  port: 8082
+  name: "go-ecommerce-backend-api"
+  port: 8080
   mode: dev
 database:
   host: localhost
   port: 5432
   username: postgres
-  password: local_dev
-  dbName: ecommerce
-  maxIdleConns: 5
-  maxOpenConns: 20
-  connMaxLifetime: 0
+  password: your_password
+  database: ecommerce
+  timezone: Asia/Ho_Chi_Minh
+  max_idle_conns: 5
+  max_open_conns: 20
+  conn_max_lifetime: 0
+  ssl_mode: disable
 logger:
   log_level: debug
   file_log_name: storages/logs/dev.log
@@ -22,6 +25,6 @@ redis:
   port: 6379
   password: ""
   database: 0
-  poolSize: 10
-  maxActiveConns: 20
-  minIdleConns: 1
+  pool_size: 10
+  max_active_conns: 20
+  min_idle_conns: 1

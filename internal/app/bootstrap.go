@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/congtuan0104/go-ecommerce-backend-api/internal/infrastructure/postgres"
 	cache "github.com/congtuan0104/go-ecommerce-backend-api/internal/infrastructure/redis"
@@ -21,20 +22,56 @@ type Application struct {
 	router *gin.Engine
 }
 
-func Bootstrap(ctx context.Context, c setting.Config) (*Application, error) {
-	db, err := postgres.Open(ctx, c.Database)
+func Bootstrap(ctx context.Context, configPath string) (_ *Application, err error) {
+	// 1. Load configuration
+	cfg, err := setting.Load(configPath)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load configuration: %w", err)
 	}
-	client, err := cache.Open(ctx, c.Redis)
+
+	// 2. Initialize application instance
+	app := &Application{
+		config: cfg,
+	}
+
+	defer func() {
+		// If an error occurs during bootstrap, close the application to release resources
+		if err != nil {
+			err = errors.Join(err, app.Close())
+		}
+	}()
+
+	// 3. Initialize logger
+	app.logger, err = logger.NewLogger(cfg.Logger)
 	if err != nil {
-		pool, _ := db.DB()
-		return nil, errors.Join(err, pool.Close())
+		return nil, fmt.Errorf("[Bootstrap] Lỗi khởi tạo logger: %w", err)
 	}
-	if c.Server.Mode != "dev" {
+
+	// 4. Initialize database connection
+	app.db, err = postgres.Open(ctx, cfg.Database)
+	if err != nil {
+		return nil, fmt.Errorf("[Bootstrap] Lỗi kết nối PostgreSQL: %w", err)
+	}
+	app.logger.Info("[Bootstrap] Kết nối PostgreSQL thành công")
+
+	// 5. Initialize Redis connection
+	app.redis, err = cache.Open(ctx, cfg.Redis)
+	if err != nil {
+		return nil, fmt.Errorf("[Bootstrap] Lỗi khởi tạo Redis: %w", err)
+	}
+	app.logger.Info("[Bootstrap] Kết nối Redis thành công")
+
+	// 6. Set Gin mode based on configuration
+	if cfg.Server.Mode != "dev" {
 		gin.SetMode(gin.ReleaseMode)
 	}
-	return &Application{config: c, logger: logger.NewLogger(c.Logger), db: db, redis: client, router: newRouter(db)}, nil
+
+	// 7. Initialize router
+	app.router = InitRouter(app.db)
+
+	app.logger.Info("[Bootstrap] Application initialized successfully")
+
+	return app, nil
 }
 
 func (a *Application) Close() error {

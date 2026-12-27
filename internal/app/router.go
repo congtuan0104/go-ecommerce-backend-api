@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func newRouter(db *gorm.DB) *gin.Engine {
+func InitRouter(db *gorm.DB) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	if gin.IsDebugging() {

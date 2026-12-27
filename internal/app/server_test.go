@@ -32,7 +32,7 @@ func TestShutdown(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, l, newRouter(nil)) }()
+	go func() { done <- serve(ctx, l, InitRouter(nil)) }()
 	client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) { return peer, nil }}}
 	resp, err := client.Get("http://test/api/v1/health-check")
 	if err != nil {
