@@ -1,30 +1,19 @@
 package service
 
 import (
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/repository"
-	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/response"
+	"context"
+
+	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/model"
+	"github.com/google/uuid"
 )
 
-type IUserService interface {
-	Register(email string, password string) int
+type Repository interface {
+	FindByUUID(context.Context, uuid.UUID) (model.User, error)
 }
 
-type userService struct {
-	userRepo repository.IUserRepository
-}
+type Service struct{ users Repository }
 
-func NewUserService(userRepo repository.IUserRepository) IUserService {
-	return &userService{
-		userRepo: userRepo,
-	}
-}
-
-// Register implements [IUserService].
-func (us *userService) Register(email string, password string) int {
-	// 1. check email exists
-	if us.userRepo.GetUserByEmail(email) {
-		return response.ErrorCodeUserHasExists
-	}
-
-	return response.ErrCodeSuccess
+func New(users Repository) *Service { return &Service{users: users} }
+func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (model.User, error) {
+	return s.users.FindByUUID(ctx, id)
 }

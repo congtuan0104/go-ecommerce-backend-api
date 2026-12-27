@@ -1,16 +1,19 @@
 package repository
 
-type IUserRepository interface {
-	GetUserByEmail(email string) bool
-}
+import (
+	"context"
 
-type userRepository struct{}
+	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/model"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
 
-func NewUserRepo() IUserRepository {
-	return &userRepository{}
-}
+type Repository struct{ db *gorm.DB }
 
-// GetUserByEmail implements [IUserRepository].
-func (u *userRepository) GetUserByEmail(email string) bool {
-	return true
+func New(db *gorm.DB) *Repository { return &Repository{db: db} }
+
+func (r *Repository) FindByUUID(ctx context.Context, id uuid.UUID) (model.User, error) {
+	var u model.User
+	err := r.db.WithContext(ctx).Where("uuid = ?", id).First(&u).Error
+	return u, err
 }

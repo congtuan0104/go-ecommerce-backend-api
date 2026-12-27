@@ -1,16 +1,15 @@
-package initialize
+package redis
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/congtuan0104/go-ecommerce-backend-api/global"
+	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/setting"
 	"github.com/redis/go-redis/v9"
 	"time"
 )
 
-func InitRedis() error {
-	redisConfig := global.Config.Redis
+func Open(ctx context.Context, redisConfig setting.RedisSetting) (*redis.Client, error) {
 
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:           fmt.Sprintf("%s:%d", redisConfig.Host, redisConfig.Port),
@@ -20,12 +19,11 @@ func InitRedis() error {
 		MaxActiveConns: redisConfig.MaxActiveConns,
 		MinIdleConns:   redisConfig.MinIdleConns,
 	})
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if err := redisClient.Ping(ctx).Err(); err != nil {
 		redisClient.Close()
-		return fmt.Errorf("redis ping: %w", err)
+		return nil, fmt.Errorf("redis ping: %w", err)
 	}
-	global.Redis = redisClient
-	return nil
+	return redisClient, nil
 }

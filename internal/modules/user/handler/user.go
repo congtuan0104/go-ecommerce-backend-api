@@ -7,10 +7,10 @@ import (
 )
 
 type UserHandler struct {
-	userService service.IUserService
+	userService *service.Service
 }
 
-func NewUserHandler(userService service.IUserService) *UserHandler {
+func NewUserHandler(userService *service.Service) *UserHandler {
 	return &UserHandler{
 		userService: userService,
 	}
