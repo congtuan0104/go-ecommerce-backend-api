@@ -67,7 +67,7 @@ func Bootstrap(ctx context.Context, configPath string) (_ *Application, err erro
 	}
 
 	// 7. Initialize router
-	app.router = InitRouter(app.db)
+	app.router = InitRouter(app.db, app.redis)
 
 	app.logger.Info("[Bootstrap] Application initialized successfully")
 
@@ -75,9 +75,25 @@ func Bootstrap(ctx context.Context, configPath string) (_ *Application, err erro
 }
 
 func (a *Application) Close() error {
-	pool, err := a.db.DB()
-	if err == nil {
-		err = pool.Close()
+	var errs []error
+	if a.redis != nil {
+		if err := a.redis.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("close redis: %w", err))
+		}
 	}
-	return errors.Join(err, a.redis.Close())
+	if a.db != nil {
+		pool, err := a.db.DB()
+		if err == nil {
+			err = pool.Close()
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("close postgres: %w", err))
+		}
+	}
+	if a.logger != nil {
+		if err := a.logger.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("close logger: %w", err))
+		}
+	}
+	return errors.Join(errs...)
 }

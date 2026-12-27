@@ -10,7 +10,7 @@ import (
 func TestRoutes(t *testing.T) {
 	old := gin.Mode()
 	defer gin.SetMode(old)
-	r := InitRouter(nil)
+	r := InitRouter(nil, nil)
 	for _, tc := range []struct {
 		method, path string
 		status       int

@@ -26,7 +26,10 @@ func Open(ctx context.Context, c setting.DatabaseSetting) (*gorm.DB, error) {
 	pool.SetMaxIdleConns(c.MaxIdleConns)
 	pool.SetMaxOpenConns(c.MaxOpenConns)
 	pool.SetConnMaxLifetime(time.Duration(c.ConnMaxLifetime) * time.Second)
-	if err := pool.PingContext(ctx); err != nil {
+	pool.SetConnMaxIdleTime(time.Duration(c.ConnMaxIdleTime) * time.Second)
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := pool.PingContext(pingCtx); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("postgres ping: %w", err)
 	}
