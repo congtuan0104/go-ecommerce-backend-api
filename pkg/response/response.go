@@ -6,27 +6,35 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ResponseData struct {
-	Code    int         `json:"code"`
-	Message string      `json:"message"`
-	Data    interface{} `json:"data"`
+type FieldError struct {
+	Field   string `json:"field"`
+	Message string `json:"message"`
+	Rule    string `json:"rule"`
 }
 
-func SuccessResponse(c *gin.Context, code int, data interface{}) {
+type ResponseData struct {
+	Code    Code         `json:"code"`
+	Message string       `json:"message"`
+	Data    any          `json:"data"`
+	Errors  []FieldError `json:"errors,omitempty"`
+}
+
+func Success(c *gin.Context, code Code, data interface{}) {
 	c.JSON(http.StatusOK, ResponseData{
 		Code:    code,
-		Message: msg[code],
+		Message: GetMessage(code),
 		Data:    data,
 	})
 }
 
-func ErrorResponse(c *gin.Context, code int, message string) {
+func Error(c *gin.Context, status int, code Code, message string, fieldErrors ...FieldError) {
 	if message == "" {
-		message = msg[code]
+		message = GetMessage(code)
 	}
-	c.JSON(http.StatusOK, ResponseData{
+	c.JSON(status, ResponseData{
 		Code:    code,
 		Message: message,
 		Data:    nil,
+		Errors:  fieldErrors,
 	})
 }

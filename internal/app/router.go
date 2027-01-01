@@ -10,12 +10,15 @@ import (
 	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/handler"
 	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/repository"
 	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/service"
+	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/validation"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 )
 
 func InitRouter(db *gorm.DB, cache *redis.Client) *gin.Engine {
+	validation.InitValidator()
+
 	r := gin.New()
 	r.Use(gin.Recovery())
 	if gin.IsDebugging() {
@@ -41,8 +44,9 @@ func InitRouter(db *gorm.DB, cache *redis.Client) *gin.Engine {
 			return cache.Ping(ctx).Err()
 		},
 	))
-	users := service.New(repository.New(db))
-	user.RegisterRoutes(api, handler.NewUserHandler(users))
+
+	userService := service.New(repository.New(db))
+	user.RegisterRoutes(api, handler.NewUserHandler(userService))
 	product.RegisterRoutes(api)
 	return r
 }

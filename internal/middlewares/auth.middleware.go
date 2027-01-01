@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -15,8 +16,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		fmt.Println("Authorization", authorization)
 
 		if authorization == "" {
-			// c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
-			response.ErrorResponse(c, response.ErrorInvalidToken, "")
+			response.Error(c, http.StatusUnauthorized, response.CodeUnauthorized, "")
 			c.Abort()
 			return
 		}

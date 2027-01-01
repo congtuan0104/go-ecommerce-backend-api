@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/setting"
@@ -14,7 +15,21 @@ import (
 )
 
 func Open(ctx context.Context, c setting.DatabaseSetting) (*gorm.DB, error) {
-	u := url.URL{Scheme: "postgres", User: url.UserPassword(c.Username, c.Password), Host: net.JoinHostPort(c.Host, strconv.Itoa(c.Port)), Path: "/" + c.Database, RawQuery: "sslmode=" + url.QueryEscape(c.SslMode) + "&TimeZone=" + url.QueryEscape(c.Timezone) + "&connect_timeout=5"}
+	query := url.Values{}
+	query.Set("sslmode", c.SslMode)
+	query.Set("TimeZone", c.Timezone)
+	query.Set("connect_timeout", "5")
+
+	u := url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(c.Username, c.Password),
+		Host:   net.JoinHostPort(c.Host, strconv.Itoa(c.Port)),
+		Path:   "/" + c.Database,
+		RawQuery: strings.ReplaceAll(
+			query.Encode(), "%2F", "/",
+		),
+	}
+	// fmt.Printf("DB url: %s", u.String())
 	db, err := gorm.Open(postgres.Open(u.String()), &gorm.Config{DisableAutomaticPing: true})
 	if err != nil {
 		return nil, err
