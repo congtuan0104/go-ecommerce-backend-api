@@ -46,7 +46,7 @@ func (r *Repository) FindByID(
 ) (*model.Account, error) {
 	var account model.Account
 
-	err := r.db.WithContext(ctx).First(&account).Error
+	err := r.db.WithContext(ctx).First(&account, id).Error
 
 	if err != nil {
 		return nil, err
