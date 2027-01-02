@@ -6,10 +6,6 @@ import (
 	"net/http"
 
 	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/product"
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user"
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/handler"
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/repository"
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/service"
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/validation"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -45,8 +41,8 @@ func InitRouter(db *gorm.DB, cache *redis.Client) *gin.Engine {
 		},
 	))
 
-	userService := service.New(repository.New(db))
-	user.RegisterRoutes(api, handler.NewUserHandler(userService))
+	// userService := service.New(repository.New(db))
+	// user.RegisterRoutes(api, handler.NewUserHandler(userService))
 	product.RegisterRoutes(api)
 	return r
 }

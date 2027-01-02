@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/model"
+	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/auth/model"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

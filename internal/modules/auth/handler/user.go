@@ -5,25 +5,21 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/dto"
-	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/user/service"
+	"github.com/congtuan0104/go-ecommerce-backend-api/internal/modules/auth/dto"
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/response"
 	"github.com/congtuan0104/go-ecommerce-backend-api/pkg/validation"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 )
 
-type UserHandler struct {
-	userService *service.Service
+type AuthHandler struct {
 }
 
-func NewUserHandler(userService *service.Service) *UserHandler {
-	return &UserHandler{
-		userService: userService,
-	}
+func NewAuthHandler() *AuthHandler {
+	return &AuthHandler{}
 }
 
-func (uc *UserHandler) Register(ctx *gin.Context) {
+func (uc *AuthHandler) Register(ctx *gin.Context) {
 	var req dto.RegisterRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		var validationErrors validator.ValidationErrors
