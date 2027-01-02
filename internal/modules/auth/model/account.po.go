@@ -24,7 +24,7 @@ type Account struct {
 	Email        string
 	PasswordHash string `json:"-"` // không trả về field trong json
 	AccountType  AccountType
-	Status       AccountStatus
+	Status       AccountStatus `gorm:"default:PENDING_VERIFICATION"`
 
 	EmailVerifiedAt *time.Time
 	LastLoginAt     *time.Time
